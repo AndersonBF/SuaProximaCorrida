@@ -7,7 +7,12 @@ import type { Scraper, ScrapedRace } from "./types";
  * entram com `resultsUrl`). Filtramos pela UF alvo.
  */
 const HOST = "https://foureventos.com";
-const SECTIONS = ["todos-os-resultados", "todos-os-eventos"];
+const LISTS = [
+  { section: "todos-os-resultados", query: "" },
+  { section: "todos-os-eventos", query: "" },
+  // a agenda padrão esconde as provas do ano que vem
+  { section: "todos-os-eventos", query: "?ano=todos" },
+];
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36";
 
@@ -50,18 +55,18 @@ export const foureventosScraper: Scraper = {
 
     // resultados primeiro: se a prova está nas duas listas, fica a com resultado
     const chunks: { section: string; chunk: string }[] = [];
-    for (const section of SECTIONS) {
+    for (const { section, query } of LISTS) {
       try {
-        const res = await fetch(`${HOST}/${section}`, {
+        const res = await fetch(`${HOST}/${section}${query}`, {
           headers: { "user-agent": UA, accept: "text/html" },
         });
         if (!res.ok) {
-          console.warn(`[foureventos] HTTP ${res.status} em /${section}`);
+          console.warn(`[foureventos] HTTP ${res.status} em /${section}${query}`);
           continue;
         }
         const found = (await res.text()).split(`<a href="/${section}/`).slice(1);
         if (!found.length) {
-          console.warn(`[foureventos] nenhum evento em /${section}: o site mudou?`);
+          console.warn(`[foureventos] nenhum evento em /${section}${query}: o site mudou?`);
         }
         chunks.push(...found.map((chunk) => ({ section, chunk })));
       } catch (err) {
