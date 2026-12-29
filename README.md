@@ -83,8 +83,10 @@ O runner deduplica por `(source, externalId)` (onde `externalId` é o id do
 evento no corridasbr), então rodar várias vezes **atualiza** em vez de
 duplicar. A fonte exibida (`source`) é a plataforma real de inscrição.
 
-Agende com cron (Linux) ou Agendador de Tarefas (Windows) para manter
-atualizado — ex: diariamente.
+A coleta roda todo dia pelo GitHub Actions (`.github/workflows/coleta.yml`).
+Para ativar, cadastre o segredo `DATABASE_URL` (banco de produção) em
+**Settings → Secrets and variables → Actions**. Também dá para rodar na hora em
+**Actions → Coleta de corridas → Run workflow**.
 
 > O `src/scrapers/sympla.ts` permanece como exemplo de outra abordagem (API
 > JSON), mas não está ativo no registro.
