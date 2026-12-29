@@ -418,6 +418,10 @@ export const corridasbrScraper: Scraper = {
     rows = rows.slice(0, limit);
     console.log(`  [corridasbr] ${rows.length} eventos no calendário ${uf.toUpperCase()}`);
 
+    if (!rows.length) {
+      console.warn("[corridasbr] nenhum evento lido: o site mudou de endereço ou formato?");
+    }
+
     const results: ScrapedRace[] = [];
     const BATCH = 5;
     for (let i = 0; i < rows.length; i += BATCH) {

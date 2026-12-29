@@ -1,13 +1,13 @@
 import type { Scraper, ScrapedRace } from "./types";
 
 /**
- * Scraper do foureventos.com (agenda em /resultados). Cada card traz nome,
- * data, local (cidade/UF) e imagem; o link aponta para a página do evento no
- * próprio foureventos. A página mistura provas futuras e passadas — filtramos
- * pela UF alvo; as passadas entram com `resultsUrl` (a própria página do evento
- * no foureventos traz os resultados).
+ * Scraper do foureventos.com (organizadora de Cascavel/PR). Há duas listagens
+ * com o mesmo formato de card (nome, data, cidade/UF e imagem):
+ * /todos-os-eventos (agenda) e /todos-os-resultados (provas realizadas, que
+ * entram com `resultsUrl`). Filtramos pela UF alvo.
  */
 const HOST = "https://foureventos.com";
+const SECTIONS = ["todos-os-resultados", "todos-os-eventos"];
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36";
 
@@ -42,29 +42,34 @@ export const foureventosScraper: Scraper = {
 
   async run({ state }): Promise<ScrapedRace[]> {
     const uf = (state || "PR").toUpperCase();
-    let html: string;
-    try {
-      const res = await fetch(`${HOST}/resultados`, {
-        headers: { "user-agent": UA, accept: "text/html" },
-      });
-      if (!res.ok) {
-        console.warn(`[foureventos] HTTP ${res.status}`);
-        return [];
-      }
-      html = await res.text();
-    } catch (err) {
-      console.warn("[foureventos] falha:", (err as Error).message);
-      return [];
-    }
-
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    const chunks = html.split('<a href="/resultados/').slice(1);
     const out: ScrapedRace[] = [];
     const seen = new Set<string>();
 
-    for (const chunk of chunks) {
+    // resultados primeiro: se a prova está nas duas listas, fica a com resultado
+    const chunks: { section: string; chunk: string }[] = [];
+    for (const section of SECTIONS) {
+      try {
+        const res = await fetch(`${HOST}/${section}`, {
+          headers: { "user-agent": UA, accept: "text/html" },
+        });
+        if (!res.ok) {
+          console.warn(`[foureventos] HTTP ${res.status} em /${section}`);
+          continue;
+        }
+        const found = (await res.text()).split(`<a href="/${section}/`).slice(1);
+        if (!found.length) {
+          console.warn(`[foureventos] nenhum evento em /${section}: o site mudou?`);
+        }
+        chunks.push(...found.map((chunk) => ({ section, chunk })));
+      } catch (err) {
+        console.warn("[foureventos] falha:", (err as Error).message);
+      }
+    }
+
+    for (const { section, chunk } of chunks) {
       const slug = chunk.match(/^([^"]+)"/)?.[1];
       if (!slug || seen.has(slug)) continue;
 
@@ -77,7 +82,7 @@ export const foureventosScraper: Scraper = {
 
       const date = parseDatePt(decode(dateRaw));
       if (!date) continue;
-      const isPast = date < today; // provas passadas viram "resultados"
+      const isPast = date < today;
 
       // "Local: [VENUE - ]CIDADE/UF"
       const loc = decode(locRaw).replace(/^local:\s*/i, "");
@@ -92,7 +97,7 @@ export const foureventosScraper: Scraper = {
       const venue = parts.length > 1 ? parts.slice(0, -1).join(" - ").trim() : undefined;
 
       seen.add(slug);
-      const url = `${HOST}/resultados/${slug}`;
+      const url = `${HOST}/${section}/${slug}`;
       out.push({
         externalId: slug,
         name: decode(name),
@@ -103,7 +108,7 @@ export const foureventosScraper: Scraper = {
         distances: [],
         imageUrl: imgRaw ? (imgRaw.startsWith("http") ? imgRaw : HOST + imgRaw) : undefined,
         registrationUrl: url,
-        resultsUrl: isPast ? url : undefined,
+        resultsUrl: isPast && section === "todos-os-resultados" ? url : undefined,
         sourceUrl: url,
         source: "Four Eventos",
       });
