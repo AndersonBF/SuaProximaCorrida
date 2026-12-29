@@ -22,7 +22,12 @@ function normalizeUrl(url: string): string {
     .replace(/\/+$/, "");
 }
 
-async function findByRegistrationUrl(url: string) {
+const brDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" });
+
+const plain = (s: string) =>
+  s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+async function findByRegistrationUrl({ registrationUrl: url, date, city }: ScrapedRace) {
   // Ticket Sports: "/e/NOME+DO+EVENTO-88560" — o id numérico final é estável
   // mesmo quando o nome no slug muda ou é codificado de outra forma.
   const tsId = url.match(/ticketsports\.com\.br\/e\/.*-(\d+)\/?(?:[?#].*)?$/i)?.[1];
@@ -39,7 +44,16 @@ async function findByRegistrationUrl(url: string) {
     where: { registrationUrl: { contains: norm, mode: "insensitive" } },
     take: 20,
   });
-  return candidates.find((c) => normalizeUrl(c.registrationUrl) === norm) ?? null;
+  // Muitos organizadores usam o mesmo link (site próprio) para várias provas:
+  // só é a mesma corrida se o dia e a cidade também baterem.
+  return (
+    candidates.find(
+      (c) =>
+        normalizeUrl(c.registrationUrl) === norm &&
+        brDay.format(c.date) === brDay.format(date) &&
+        plain(c.city) === plain(city)
+    ) ?? null
+  );
 }
 
 /**
@@ -76,9 +90,10 @@ export async function upsertScrapedRace(defaultSource: string, r: ScrapedRace) {
   }
 
   // Dedupe entre fontes: a mesma prova pode vir do corridasbr (que aponta para
-  // a plataforma) e da própria plataforma. Compara pelo link de inscrição.
+  // a plataforma) e da própria plataforma. Compara pelo link de inscrição
+  // (ver findByRegistrationUrl).
   if (!existing) {
-    const dup = await findByRegistrationUrl(r.registrationUrl);
+    const dup = await findByRegistrationUrl(r);
     if (dup) {
       await prisma.race.update({
         where: { id: dup.id },
