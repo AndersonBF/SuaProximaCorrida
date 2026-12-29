@@ -28,6 +28,10 @@ async function main() {
     try {
       const races = await scraper.run({ state });
       console.log(`  • ${scraper.name}: ${races.length} resultado(s)`);
+      // no GitHub Actions, vira um aviso visível no resumo da execução
+      if (!races.length && process.env.GITHUB_ACTIONS) {
+        console.log(`::warning::${scraper.name} não trouxe nenhuma corrida`);
+      }
       for (const race of races) {
         const result = await upsertScrapedRace(scraper.name, race);
         if (result === "created") created++;
@@ -35,6 +39,8 @@ async function main() {
       }
     } catch (err) {
       console.error(`  ✗ ${scraper.name} falhou:`, (err as Error).message);
+      // não derruba a execução: geocode e fotos ainda precisam rodar
+      if (process.env.GITHUB_ACTIONS) console.log(`::warning::${scraper.name} falhou`);
     }
   }
 

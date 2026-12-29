@@ -1,0 +1,37 @@
+name: Coleta de corridas
+
+on:
+  schedule:
+    - cron: "17 9 * * *" # todo dia às 06:17 (horário de Brasília)
+  workflow_dispatch: # botão "Run workflow" para rodar na hora
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coleta
+  cancel-in-progress: false
+
+jobs:
+  coleta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }} # opcional (preço via IA)
+      NEXT_PUBLIC_DEFAULT_STATE: PR
+      TZ: America/Sao_Paulo
+    steps:
+      - name: Conferir o segredo do banco
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Cadastre o segredo DATABASE_URL em Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run scrape

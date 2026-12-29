@@ -115,11 +115,13 @@ export async function upsertScrapedRace(defaultSource: string, r: ScrapedRace) {
     endDate: r.endDate ?? null,
     state: r.state,
     city: r.city,
-    location: r.location ?? null,
-    distances: r.distances ?? [],
-    priceFrom: r.priceFrom ?? null,
-    priceTo: r.priceTo ?? null,
-    organizer: r.organizer ?? null,
+    // como a imagem: fonte sem o dado não apaga o que já está salvo
+    ...(r.location ? { location: r.location } : {}),
+    ...(r.distances?.length ? { distances: r.distances } : {}),
+    ...(r.priceFrom != null
+      ? { priceFrom: r.priceFrom, priceTo: r.priceTo ?? null }
+      : {}),
+    ...(r.organizer ? { organizer: r.organizer } : {}),
     registrationUrl: r.registrationUrl,
     source,
     sourceUrl: r.sourceUrl ?? null,
