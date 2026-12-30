@@ -1,0 +1,15 @@
+[
+  {
+    "id": "apucarana-28-de-janeiro-2027",
+    "nome": "64ª Prova Pedestre 28 de Janeiro",
+    "data": "2027-01-30",
+    "cidade": "Apucarana",
+    "uf": "PR",
+    "local": "Praça Rui Barbosa",
+    "distancias": ["5km", "10km"],
+    "precoDe": 120,
+    "precoAte": 140,
+    "organizador": "Prefeitura de Apucarana",
+    "link": "https://www.apucarana.pr.gov.br/corrida28"
+  }
+]

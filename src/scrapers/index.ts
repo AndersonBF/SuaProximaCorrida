@@ -2,6 +2,7 @@ import type { Scraper } from "./types";
 import { corridasbrScraper } from "./corridasbr";
 import { corridasbrResultadosScraper } from "./corridasbrResultados";
 import { foureventosScraper } from "./foureventos";
+import { manualScraper } from "./manual";
 import { ticketSportsScraper } from "./ticketsports";
 
 /**
@@ -14,5 +15,6 @@ export const scrapers: Scraper[] = [
   corridasbrResultadosScraper,
   foureventosScraper,
   ticketSportsScraper,
+  manualScraper,
   // symplaScraper,
 ];
