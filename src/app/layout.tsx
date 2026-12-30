@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Outfit } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/Header";
@@ -51,6 +52,14 @@ export default function RootLayout({
               Corridas de rua do Paraná reunidas em um só lugar. Os links levam
               sempre à inscrição oficial no site de origem.
             </p>
+            <nav className="mt-2 flex gap-4">
+              <Link href="/contato" className="hover:text-neutral-300">
+                Contato
+              </Link>
+              <Link href="/privacidade" className="hover:text-neutral-300">
+                Privacidade
+              </Link>
+            </nav>
           </div>
         </footer>
       </body>
